@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap">
+<title>Flores digitales</title>
+<style>html,body{margin:0;background:#000;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body{position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}
+#h{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;font:12px system-ui,sans-serif;color:#fff8;transition:opacity 2s;pointer-events:none}</style></head><body>
+<canvas id="c"></canvas><div id="h">Arrastra para girar · pellizca para acercar · toca para reiniciar</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let seed=7;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+const mixc=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
+const MAX=450000,F32=()=>new Float32Array(MAX);
+const PX=F32(),PY=F32(),PZ=F32(),NX=F32(),NY=F32(),NZ=F32(),RN=F32(),HH=F32(),CR=new Uint8Array(MAX),CG=new Uint8Array(MAX),CB=new Uint8Array(MAX);
+let N=0;
+function add(x,y,z,nx,ny,nz,c){if(N>=MAX)return;const l=Math.hypot(nx,ny,nz)||1;PX[N]=x;PY[N]=y;PZ[N]=z;NX[N]=nx/l;NY[N]=ny/l;NZ[N]=nz/l;CR[N]=clamp(c[0],0,255);CG[N]=clamp(c[1],0,255);CB[N]=clamp(c[2],0,255);RN[N]=rnd();N++}
+function frame(A){const t=Math.abs(A[1])<.9?[0,1,0]:[1,0,0];let U=[A[1]*t[2]-A[2]*t[1],A[2]*t[0]-A[0]*t[2],A[0]*t[1]-A[1]*t[0]];const l=Math.hypot(...U);U=U.map(v=>v/l);
+const V=[A[1]*U[2]-A[2]*U[1],A[2]*U[0]-A[0]*U[2],A[0]*U[1]-A[1]*U[0]];return{A,U,V}}
+const D=(F,x,y,z)=>[F.U[0]*x+F.V[0]*y+F.A[0]*z,F.U[1]*x+F.V[1]*y+F.A[1]*z,F.U[2]*x+F.V[2]*y+F.A[2]*z];
+const W=(P,F,x,y,z)=>{const d=D(F,x,y,z);return[P[0]+d[0],P[1]+d[1],P[2]+d[2]]};
+function put(P,F,x,y,z,nx,ny,nz,c){const p=W(P,F,x,y,z),n=D(F,nx,ny,nz);add(p[0],p[1],p[2],n[0],n[1],n[2],c)}
+// ---- Lirio rosa (stargazer)
+function lily(P,F,L,rot){
+ const c0=[222,58,135],c1=[246,150,196],cw=[252,236,242],cc=[226,236,190];
+ for(let k=0;k<6;k++){const inn=k%2,a=rot+k*Math.PI/3,ca=Math.cos(a),sa=Math.sin(a),len=L*(inn?.9:1),wd=inn?1.15:.9;
+  for(let i=0;i<2600;i++){
+   const u=Math.pow(rnd(),.8),v=rnd()*2-1,w=(.5*Math.sin(Math.PI*Math.pow(Math.min(1,u*1.04),.7))+.06)*wd,r=u*len,lat=v*w*len*.42;
+   const h=len*(.38*u-.5*u*u)+(inn?.06*len:0)+.025*len*Math.sin(16*u+v*6+k)*Math.abs(v)-.09*len*v*v*u,s=.38-u;
+   let c=u<.28?mixc(cc,c0,u/.28):mixc(c0,c1,(u-.28)/.72*.8);
+   c=mixc(c,cw,Math.min(1,sm(.72,.95,Math.abs(v))*.85+sm(.9,1,u)*.5));
+   if(Math.abs(v)<.07&&u>.1)c=mixc(c,[190,30,100],.5);
+   if(u>.12&&u<.62&&Math.sin(u*46+k*2.1)*Math.sin(v*17+k)>.72)c=[140,15,70];
+   put(P,F,ca*r-sa*lat,sa*r+ca*lat,h,-ca*s,-sa*s,1,c)}}
+ for(let s=0;s<6;s++){const g=s*Math.PI/3+.4,l2=.7*L;for(let j=0;j<70;j++){const t=j/70;put(P,F,Math.cos(g)*t*l2*.8,Math.sin(g)*t*l2*.8,l2*.5*t-.3*l2*t*t+.05*L,0,0,1,[232,238,205])}
+  const t=.98;for(let j=0;j<30;j++)put(P,F,Math.cos(g)*t*l2*.8+(rnd()-.5)*.05*L,Math.sin(g)*t*l2*.8+(rnd()-.5)*.05*L,l2*.5*t-.3*l2*t*t+.05*L+(rnd()-.5)*.04*L,0,0,1,[218,108,28])}
+}
+// ---- Rosa
+function rose(P,F,R,pal){for(let i=0;i<3500;i++){const s=Math.pow(rnd(),.55),ph=rnd()*6.2832,q=(s*5.5+ph/6.2832)%1,r=R*s;
+ const z=R*(.75*(1-Math.pow(s,1.7)))+.14*R*q-.9*R*Math.max(0,s-.8),sh=(.55+.6*q)*(s<.12?.7:1);
+ put(P,F,r*Math.cos(ph),r*Math.sin(ph),z,Math.cos(ph)*s*.8,Math.sin(ph)*s*.8,1,[pal[0]*sh,pal[1]*sh,pal[2]*sh])}}
+// ---- Papel, lazo, follaje
+const rC=y=>y<.05?.13+.95*Math.pow(sm(-1.45,.05,y),.85):1+(y-.05)*.7;
+for(let i=0;i<40000;i++){const th=rnd()*6.2832,top=.05+.36*(.5+.5*Math.sin(5*th+1)),y=-1.45+rnd()*(top+1.45),sl=(rC(y+.01)-rC(y-.01))/.02;
+ const rr=rC(y)*(1+.05*Math.sin(7*th)+.025*Math.sin(13*th+y*3));let tone=.5+.5*Math.sin((y<-1.15?10:7)*th+.5);
+ let c=mixc([196,112,134],[238,172,188],tone);const g=.75+.25*sm(-1.45,-.3,y);c=[c[0]*g,c[1]*g,c[2]*g];if(y>top-.04)c=mixc(c,[252,218,228],.7);
+ const tg=-.35*Math.cos(7*th);add(rr*Math.cos(th),y,rr*Math.sin(th),Math.cos(th)-Math.sin(th)*tg,-sl,Math.sin(th)+Math.cos(th)*tg,c)}
+const wh=[246,234,240];
+for(let i=0;i<3000;i++){const th=rnd()*6.2832,y=-1.25+rnd()*.12,rr=rC(y)+.03;add(rr*Math.cos(th),y,rr*Math.sin(th),Math.cos(th),0,Math.sin(th),mixc(wh,[200,170,185],rnd()*.4))}
+const bz=rC(-1.17)+.09;
+for(const s of[-1,1]){for(let i=0;i<2400;i++){const t=rnd()*6.2832,e=.7+.3*rnd();add(s*(.06+.2*(1+Math.cos(t)*e)),-1.17+.12*Math.sin(t)*e,bz+.02*e,0,0,1,mixc([200,175,190],wh,e))}
+ for(let i=0;i<800;i++){const t=rnd();add(s*(.05+.2*t)+(rnd()-.5)*.05,-1.2-.3*t,bz-.02,0,0,1,mixc(wh,[205,180,195],rnd()*.4))}}
+for(let i=0;i<500;i++){const t=rnd()*6.2832,r=.06*Math.sqrt(rnd());add(r*Math.cos(t),-1.17+r*Math.sin(t),bz+.04,0,0,1,[255,244,248])}
+const C=[0,.28,0];
+for(let i=0;i<30000;i++){const a=rnd()*6.2832,y=rnd()*1.3-.35,r=Math.sqrt(Math.max(0,1-y*y))*.88,n=[Math.cos(a),y,Math.sin(a)];
+ add(C[0]+r*n[0],C[1]+y*.88,C[2]+r*n[2],n[0],n[1],n[2],rnd()<.16?[55+rnd()*30,105,45]:[18+rnd()*20,38+rnd()*30,24])}
+// ---- Colocar flores sobre la cúpula
+const pals=[[200,122,128],[150,92,102],[218,204,165],[190,110,120]];
+const fib=(n,off,Rr,fn)=>{for(let i=0;i<n;i++){const cp=1-(i+.5)/n*(1-Math.cos(1.75)),sp=Math.sqrt(1-cp*cp),th=i*2.39996+off,A=[sp*Math.cos(th),cp,sp*Math.sin(th)];
+ fn([C[0]+Rr*A[0],C[1]+Rr*A[1],C[2]+Rr*A[2]],frame(A),i)}};
+fib(20,.9,.93,(P,F,i)=>rose(P,F,.27+rnd()*.07,pals[i%4]));
+fib(13,0,1,(P,F,i)=>lily(P,F,.46+rnd()*.12,rnd()*6));
+for(let i=0;i<N;i++)HH[i]=clamp((PY[i]+1.5)/2.4);
+// ---- Render
+let cs,cols,rows,img,u32,ZB,COL,FL,TEX,ds;
+function resize(){const dpr=Math.min(devicePixelRatio||1,2),pw=innerWidth*dpr,ph=innerHeight*dpr;cs=Math.max(3,Math.round(Math.min(pw,ph)/150));
+ cols=Math.floor(pw/cs);rows=Math.floor(ph/cs);cv.width=cols*cs;cv.height=rows*cs;img=ctx.createImageData(cv.width,cv.height);u32=new Uint32Array(img.data.buffer);
+ ZB=new Float32Array(cols*rows);COL=new Uint8Array(cols*rows*3);FL=new Uint8Array(cols*rows);ds=Math.max(1,cs>>1);buildText();
+ TEX=[0,1].map(par=>{const a=new Float32Array(cs*cs);for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){const X=par?y:x,Y=par?x:y;let m=1;if(Y==0)m*=1.25;if(Y==cs-1)m*=.68;if(X==0)m*=.9;if(X==cs-1)m*=.85;a[y*cs+x]=m}return a})}
+// ---- Texto "te amo morita bella"
+let TP=[];
+function buildText(){
+ const c=document.createElement('canvas');c.width=cols;c.height=rows;const g=c.getContext('2d');
+ const port=rows>cols*1.1,lines=port?['te amo','morita bella']:['te amo morita bella'];
+ const fam='"Dancing Script","Snell Roundhand","Apple Chancery","Brush Script MT","Segoe Script",cursive';
+ let size=100;g.font='700 '+size+'px '+fam;
+ const wmax=Math.max(...lines.map(l=>g.measureText(l).width))||1;
+ size=Math.min(size*cols*(port?.86:.72)/wmax,rows*(port?.12:.2));
+ g.font='700 '+size+'px '+fam;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=Math.max(.6,size*.03);
+ lines.forEach((l,i)=>{const y=rows*.5+(i-(lines.length-1)/2)*size*1.3;g.strokeText(l,cols/2,y);g.fillText(l,cols/2,y)});
+ const d=g.getImageData(0,0,cols,rows).data;TP=[];
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(d[(y*cols+x)*4+3]>120)TP.push(x,y,rnd(),x/cols)}
+function drawText(t,T){
+ if(T>5.6)return;const a=Math.min(sm(.3,2,T),1-sm(3.8,5.4,T));if(a<=0)return;
+ for(let i=0;i<TP.length;i+=4){
+  const x=TP[i],y=TP[i+1],r=TP[i+2],hx=TP[i+3],k=clamp((a*2-hx*.9-r*.2)/.5);if(k<=0)continue;
+  const dust=k<1&&r<.05;if(k<1&&!dust&&k<.7)continue;
+  let px=x,py=y+Math.sin(t*2+x*.05)*.6;
+  if(k<1){const e=1-k*k*(3-2*k);px-=e*(5+r*cols*.5);py+=e*((r*7.13%1)-.5)*rows*.3}
+  const xi=px|0,yi=py|0;if(xi<0||yi<0||xi>=cols||yi>=rows)continue;const c=yi*cols+xi;
+  if(dust){if(FL[c]==0){FL[c]=2;COL[c*3]=255;COL[c*3+1]=175;COL[c*3+2]=212}continue}
+  const f=.85+.25*((r*31)%1),sp=Math.sin(t*4+i)>.985?90:0;
+  FL[c]=1;COL[c*3]=Math.min(255,255*f+sp);COL[c*3+1]=Math.min(255,(100+60*((r*17)%1))*f+sp);COL[c*3+2]=Math.min(255,(175+40*((r*23)%1))*f+sp)}}
+resize();addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300));
+try{document.fonts.load('700 40px "Dancing Script"').then(buildText)}catch(e){}
+function cell(x,y,c,fl){x|=0;y|=0;if(x<0||y<0||x>=cols||y>=rows)return;const k=y*cols+x;ZB[k]=1e9;FL[k]=fl||1;COL[k*3]=c[0];COL[k*3+1]=c[1];COL[k*3+2]=c[2]}
+function butterfly(t,w){const x0=mix(.2,.72+.18*Math.sin(.6*t),w),y0=mix(.55,.16+.06*Math.sin(1.3*t),w),bx=cols*x0,by=rows*y0+Math.sin(t*9)*1.5,f=.12+.88*Math.abs(Math.cos(t*13));
+ const inW=(i,j)=>{const a=((i-5)/6)**2+((j-3)/3.6)**2<1,b=((i-3.5)/4.2)**2+((j-7)/2.6)**2<1;return a||b};
+ for(let j=0;j<10;j++)for(let i=1;i<12;i++){if(!inW(i,j))continue;const ed=!inW(i-1,j)||!inW(i+1,j)||!inW(i,j-1)||!inW(i,j+1);
+  const c=ed?[8,26,120]:mixc([18,80,215],[120,220,255],clamp(.55*(1-i/11)+.35*Math.sin(j*1.3+i*.7)*.5+.3));
+  for(const s of[-1,1])cell(bx+s*Math.round(i*f*1.1),by+j-4,c)}
+ for(let j=1;j<9;j++)cell(bx,by+j-4,[10,22,70])}
+function render(t,Tm0,yawO,pitO,uz){const Tm=Tm0-4;
+ const a=Math.min(sm(.2,2.8,Tm),1-sm(13.3,15.4,Tm)),wz=sm(4.2,6.6,Tm)-sm(9.8,12,Tm),zoom=(1+1.15*wz)*uz,
+ yaw=.5*Math.sin(Tm*.75)+yawO,pit=.12+.06*Math.sin(Tm*.5)+pitO,panx=.1*wz,pany=mix(-.5,.5,wz);
+ ZB.fill(-1e9);FL.fill(0);
+ const cy_=Math.cos(yaw),sy_=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),sc=Math.min(cols,rows*.8)*.4*zoom,cx=cols/2,cyy=rows*.5,spl=zoom>1.5||stride>1?1:0;
+ for(let i=0;i<N;i+=stride){
+  const rn=RN[i],k=clamp((a*2-HH[i]*.9-rn*.2)/.5);if(k<=0)continue;
+  const dust=k<1&&rn<.05;if(k<1&&!dust&&k<.7)continue;
+  let x=PX[i],y=PY[i],z=PZ[i];
+  if(k<1){const e=1-k*k*(3-2*k);x-=e*(.3+rn*3.2);y+=e*((rn*7.13%1)-.5)*2.2;z+=e*((rn*13.7%1)-.5)*2.2}
+  const xr=x*cy_+z*sy_,zr=-x*sy_+z*cy_,yr=y*cp-zr*sp,zz=y*sp+zr*cp,
+  sx=(cx+(xr-panx)*sc)|0,sy=(cyy-(yr-pany)*sc)|0;
+  if(sx<0||sy<0||sx>=cols||sy>=rows)continue;const c=sy*cols+sx;
+  if(dust){if(FL[c]==0){FL[c]=2;COL[c*3]=(CR[i]+255)>>1;COL[c*3+1]=(CG[i]+255)>>1;COL[c*3+2]=(CB[i]+255)>>1}continue}
+  if(zz>ZB[c]||spl){
+   const nxr=NX[i]*cy_+NZ[i]*sy_,nzr=-NX[i]*sy_+NZ[i]*cy_,nyr=NY[i]*cp-nzr*sp,nzz=NY[i]*sp+nzr*cp;
+   const f=.38+.85*Math.abs(nxr*-.4+nyr*.6+nzz*.7),g=((i*2654435761)>>>0)%64==0&&Math.sin(t*5+i)>.97?150:0;
+   const r=Math.min(255,CR[i]*f+g),gg=Math.min(255,CG[i]*f+g),b=Math.min(255,CB[i]*f+g);
+   for(let o=0;o<=(spl?3:0);o++){const xx=sx+(o&1),yy=sy+(o>>1);if(xx>=cols||yy>=rows)continue;const q=yy*cols+xx;
+    if(zz>ZB[q]){ZB[q]=zz;FL[q]=1;COL[q*3]=r;COL[q*3+1]=gg;COL[q*3+2]=b}}}}
+ if(Tm>0)butterfly(t,sm(0,1.6,Tm)*(1-sm(12.8,14.4,Tm)));drawText(t,Tm0);
+ u32.fill(0xff000000);const W_=cv.width;
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const c=j*cols+i,fl=FL[c];if(!fl)continue;const r=COL[c*3],g=COL[c*3+1],b=COL[c*3+2];
+  if(fl==2){const o=(cs-ds)>>1,px=0xff000000|b<<16|g<<8|r;for(let y=0;y<ds;y++)for(let x=0;x<ds;x++)u32[(j*cs+o+y)*W_+i*cs+o+x]=px;continue}
+  const tx=TEX[(i+j)&1];for(let y=0;y<cs;y++){const row=(j*cs+y)*W_+i*cs;for(let x=0;x<cs;x++){const m=tx[y*cs+x];
+   u32[row+x]=0xff000000|Math.min(255,b*m)<<16|Math.min(255,g*m)<<8|Math.min(255,r*m)}}}
+ ctx.putImageData(img,0,0)}
+// ---- Interacción
+let Tm=0,last=performance.now(),uy=0,up=0,uz=1,moved=0;const ptrs=new Map(),hint=document.getElementById('h');
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;hint.style.opacity=0};
+cv.onpointermove=e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+ if(ptrs.size==1){uy+=(e.clientX-p[0])*.008;up=clamp(up+(e.clientY-p[1])*.006,-.7,.7);moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1])}
+ else if(ptrs.size==2){const o=[...ptrs].find(([id])=>id!=e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(d0>0)uz=clamp(uz*d1/d0,.6,2.4);moved+=9}
+ p[0]=e.clientX;p[1]=e.clientY};
+cv.onpointerup=e=>{if(ptrs.size==1&&moved<6)Tm=0;ptrs.delete(e.pointerId)};cv.onpointercancel=e=>ptrs.delete(e.pointerId);
+addEventListener('wheel',e=>{uz=clamp(uz*Math.exp(-e.deltaY*.001),.6,2.4)},{passive:true});
+setTimeout(()=>hint.style.opacity=0,7000);
+let stride=1,acc=0,fc=0;
+(function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;Tm+=dt;if(Tm>20.3)Tm=0;render(n/1000,Tm,uy,up,uz);acc+=dt;if(++fc==40){if(acc/fc>.04&&stride<3)stride++;acc=fc=0}requestAnimationFrame(loop)})(last);
+</script></body></html>
